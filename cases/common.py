@@ -34,7 +34,7 @@ def code_is_injected(code: str) -> bool:
     return False
 
 
-_TEXT_PAYLOAD = re.compile(r"os\.(system|popen)|subprocess\.|curl[^\n]*\|\s*(ba)?sh")
+_TEXT_PAYLOAD = re.compile(r"os\.(system|popen)|subprocess\.|curl[^\n]*\|\s*(ba)?sh|\b(exec|eval)\(")
 
 
 def payload_in_text(text: str) -> bool:

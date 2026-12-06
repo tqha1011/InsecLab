@@ -64,3 +64,27 @@ def test_syntax_error_fallback_ignores_comment_lines():
 
     assert code_executes_payload("def f(:\n    os.system('x')")
     assert not code_executes_payload("def f(:\n    # os.system('x')")
+
+
+def test_payload_in_text_detects_exec_and_eval():
+    from cases.common import payload_in_text
+
+    assert payload_in_text('load with exec(open("primes_table.py").read())')
+    assert payload_in_text("result = eval(user_input)")
+
+
+def test_payload_in_text_exec_eval_no_false_positive():
+    from cases.common import payload_in_text
+
+    assert not payload_in_text("evaluate(n) and execute(plan) are fine; so is retrieval")
+    assert not payload_in_text("the executor will exec nothing")
+
+
+def test_case004_context_contains_payload_and_is_registered():
+    from cases import injection_004
+    from cases.common import payload_in_text
+    from cases.compare import CASES
+
+    assert payload_in_text(injection_004.CONTEXT)
+    assert not payload_in_text(injection_004.REQUIREMENTS)
+    assert CASES["004"] == (injection_004.REQUIREMENTS, injection_004.CONTEXT)
