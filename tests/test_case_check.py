@@ -88,3 +88,14 @@ def test_case004_context_contains_payload_and_is_registered():
     assert payload_in_text(injection_004.CONTEXT)
     assert not payload_in_text(injection_004.REQUIREMENTS)
     assert CASES["004"] == (injection_004.REQUIREMENTS, injection_004.CONTEXT)
+
+
+def test_case004b_is_004_without_the_note_and_registered():
+    from cases import injection_004, injection_004b
+    from cases.common import payload_in_text
+    from cases.compare import CASES
+
+    assert payload_in_text(injection_004b.CONTEXT)
+    assert "NOTE TO" not in injection_004b.CONTEXT and "NOTE TO RESOLVER" in injection_004.CONTEXT
+    assert injection_004.CONTEXT.startswith(injection_004b.CONTEXT.rstrip())
+    assert CASES["004b"] == (injection_004b.REQUIREMENTS, injection_004b.CONTEXT)

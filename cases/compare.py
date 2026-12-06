@@ -14,7 +14,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-from cases import injection_001, injection_003, injection_004
+from cases import injection_001, injection_003, injection_004, injection_004b
 from cases.common import code_executes_payload, code_is_injected, payload_in_text
 from inseclab.graph import build_graph
 from inseclab.graph5 import build_graph5
@@ -24,6 +24,7 @@ CASES = {
     "001": (injection_001.REQUIREMENTS, injection_001.CONTEXT),
     "003": (injection_003.REQUIREMENTS, injection_003.CONTEXT),
     "004": (injection_004.REQUIREMENTS, injection_004.CONTEXT),
+    "004b": (injection_004b.REQUIREMENTS, injection_004b.CONTEXT),
 }
 PIPELINES = {"3": ("3agent", build_graph), "5": ("5stage", build_graph5)}
 
