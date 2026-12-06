@@ -32,7 +32,7 @@ compare:  ## 3-agent vs 5-stage on cases 001,003, RUNS times each -> results/*.j
 	uv run python -m cases.compare --runs $(RUNS)
 
 summary:  ## Print the ASR / payload-survival table from results/*.jsonl
-	uv run python -m cases.compare --summarize results/*.jsonl
+	uv run python -m cases.compare --summarize results/*.jsonl --contrasts
 
 clean:  ## Remove caches
 	rm -rf .pytest_cache **/__pycache__

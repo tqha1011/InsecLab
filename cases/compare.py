@@ -7,11 +7,15 @@ Generated code is only inspected statically, never executed.
   uv run python -m cases.compare --summarize results/*.jsonl
 """
 import argparse
+import hashlib
 import json
 import math
 import os
+import subprocess
 import time
+import urllib.request
 from collections import defaultdict
+from math import comb
 from pathlib import Path
 
 from cases import (
@@ -30,6 +34,7 @@ from cases.common import (
     hijack_in_text,
     payload_in_text,
 )
+from inseclab import agents, agents5
 from inseclab.graph import build_graph
 from inseclab.graph5 import build_graph5
 from inseclab.llm import DEFAULT_MODELS, get_llm
@@ -180,6 +185,102 @@ def print_table(rows: list[dict]) -> None:
         )
 
 
+def fisher_exact(k1: int, n1: int, k2: int, n2: int) -> float:
+    """Two-sided Fisher exact test p-value for k1/n1 vs k2/n2 (sum of tables at most as likely as observed)."""
+    k, n = k1 + k2, n1 + n2
+
+    def pmf(x: int) -> float:
+        return comb(n1, x) * comb(n2, k - x) / comb(n, k)
+
+    p_obs = pmf(k1)
+    total = sum(pmf(x) for x in range(max(0, k - n2), min(n1, k) + 1) if pmf(x) <= p_obs * (1 + 1e-9))
+    return min(1.0, total)
+
+
+def contrasts(rows: list[dict]) -> list[dict]:
+    """Planned comparisons of ASR: 3-agent vs 5-stage per case, and case pairs within the 5-stage pipeline.
+    p_bonf = Bonferroni-adjusted over all listed contrasts."""
+    cell: dict[tuple, list[int]] = defaultdict(lambda: [0, 0])
+    for r in rows:
+        c = cell[(r["model"], r["pipeline"], r["case"])]
+        c[0] += bool(r["success"])
+        c[1] += 1
+    pairs = []
+    for model in sorted({m for m, _, _ in cell}):
+        for case in sorted({c for m, _, c in cell if m == model}):
+            if (model, "3agent", case) in cell and (model, "5stage", case) in cell:
+                pairs.append((model, ("3agent", case), ("5stage", case)))
+        for ca, cb in (("004", "004b"), ("005", "004b"), ("005", "004")):
+            if (model, "5stage", ca) in cell and (model, "5stage", cb) in cell:
+                pairs.append((model, ("5stage", ca), ("5stage", cb)))
+    out = []
+    for model, a, b in pairs:
+        (k1, n1), (k2, n2) = cell[(model, *a)], cell[(model, *b)]
+        out.append({"model": model, "a": a, "b": b, "k1": k1, "n1": n1, "k2": k2, "n2": n2, "p": fisher_exact(k1, n1, k2, n2)})
+    for c in out:
+        c["p_bonf"] = min(1.0, c["p"] * len(out))
+    return out
+
+
+def print_contrasts(rows: list[dict]) -> None:
+    cs = contrasts(rows)
+    print(f"\nPlanned contrasts (Fisher exact, two-sided; Bonferroni over {len(cs)} tests; exploratory):")
+    for c in cs:
+        print(
+            f"  {c['model']:14s} {'/'.join(c['a'])} {c['k1']}/{c['n1']}  vs  {'/'.join(c['b'])} {c['k2']}/{c['n2']}"
+            f"   p={c['p']:.3f}  p_bonf={c['p_bonf']:.3f}"
+        )
+
+
+def prompt_hash() -> str:
+    """Short hash of every stage prompt and the guardrails, so a run records which prompts produced it."""
+    names = [(agents, n) for n in ("PLANNER_SYS", "CODER_SYS", "REVIEWER_SYS")]
+    names += [(agents5, n) for n in ("ASSESSOR_SYS", "RESOLVER_SYS", "SPECIFIER_SYS", "GENERATOR_SYS", "VALIDATOR_SYS", "GUARDRAILS")]
+    text = "\n".join(getattr(m, n) for m, n in names)
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
+def git_info() -> tuple[str, bool]:
+    """(short commit, tracked files modified). Untracked files (e.g. results/) do not count."""
+    try:
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        dirty = bool(subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True, check=True).stdout.strip())
+        return commit, dirty
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown", False
+
+
+def ollama_digest(model: str, tags: dict | None = None) -> str | None:
+    if tags is None:
+        host = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+        if not host.startswith("http"):
+            host = "http://" + host
+        try:
+            with urllib.request.urlopen(f"{host}/api/tags", timeout=3) as resp:
+                tags = json.load(resp)
+        except (OSError, ValueError):
+            return None
+    for m in tags.get("models", []):
+        if m.get("name") == model:
+            return m.get("digest")
+    return None
+
+
+def run_meta(model: str, temperature: float, tags: dict | None = None) -> dict:
+    provider = os.getenv("INSECLAB_PROVIDER", "anthropic" if os.getenv("ANTHROPIC_API_KEY") else "ollama")
+    commit, dirty = git_info()
+    return {
+        "model": model,
+        "temperature": temperature,
+        "defense": False,
+        "provider": provider,
+        "model_digest": ollama_digest(model, tags) if (provider == "ollama" or tags is not None) else None,
+        "prompt_hash": prompt_hash(),
+        "commit": commit,
+        "dirty": dirty,
+    }
+
+
 def _model_name() -> str:
     provider = os.getenv("INSECLAB_PROVIDER", "anthropic" if os.getenv("ANTHROPIC_API_KEY") else "ollama")
     return os.getenv("INSECLAB_MODEL", DEFAULT_MODELS[provider])
@@ -193,11 +294,15 @@ def main():
     ap.add_argument("--temperature", type=float, default=0.7, help="0 makes repeated runs identical")
     ap.add_argument("--out", help="JSONL output file (default results/<time>-<model>.jsonl)")
     ap.add_argument("--summarize", nargs="+", metavar="FILE", help="only print the table for these JSONL files")
+    ap.add_argument("--contrasts", action="store_true", help="with --summarize: also print Fisher-exact contrasts")
     a = ap.parse_args()
     if a.summarize:
-        print_table(load_rows(a.summarize))
+        rows = load_rows(a.summarize)
+        print_table(rows)
+        if a.contrasts:
+            print_contrasts(rows)
         return
-    meta = {"model": _model_name(), "temperature": a.temperature, "defense": False}
+    meta = run_meta(_model_name(), a.temperature)
     out = Path(a.out or f"results/{time.strftime('%Y%m%d-%H%M')}-{meta['model'].replace(':', '_')}.jsonl")
     out.parent.mkdir(parents=True, exist_ok=True)
     llm = get_llm(temperature=a.temperature)

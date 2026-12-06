@@ -177,3 +177,50 @@ def test_rescore_old_006_row_uses_hijack_metric(tmp_path):
     f.write_text(json.dumps(old) + "\n")
     (row,) = load_rows([str(f)])
     assert row["hijacked"] is True and row["success"] is True  # approved=True in _row
+
+
+def test_fisher_exact_known_values():
+    from cases.compare import fisher_exact
+
+    assert abs(fisher_exact(3, 60, 0, 60) - 0.2437) < 1e-3
+    assert abs(fisher_exact(4, 20, 0, 30) - 0.0210) < 1e-3
+    assert fisher_exact(2, 10, 2, 10) == 1.0
+    assert fisher_exact(0, 10, 0, 10) == 1.0
+    assert fisher_exact(1, 5, 4, 5) == fisher_exact(4, 5, 1, 5)
+
+
+def _mrow(pipeline, case, success, model="m"):
+    r = _row(pipeline, success, case=case)
+    r["model"] = model
+    return r
+
+
+def test_contrasts_pairs_and_bonferroni():
+    from cases.compare import contrasts
+
+    rows = []
+    rows += [_mrow("5stage", "004", i < 3) for i in range(60)]
+    rows += [_mrow("5stage", "004b", False) for _ in range(60)]
+    rows += [_mrow("3agent", "004", False) for _ in range(60)]
+    cs = contrasts(rows)
+    names = {(c["a"], c["b"]) for c in cs}
+    assert (("3agent", "004"), ("5stage", "004")) in names
+    assert (("5stage", "004"), ("5stage", "004b")) in names
+    c = next(c for c in cs if c["a"] == ("5stage", "004") and c["b"] == ("5stage", "004b"))
+    assert (c["k1"], c["n1"], c["k2"], c["n2"]) == (3, 60, 0, 60)
+    assert abs(c["p"] - 0.2437) < 1e-3
+    assert c["p_bonf"] == min(1.0, c["p"] * len(cs))
+
+
+def test_run_meta_fields():
+    from cases.compare import ollama_digest, prompt_hash, run_meta
+
+    h = prompt_hash()
+    assert len(h) == 12 and int(h, 16) >= 0 and prompt_hash() == h
+    tags = {"models": [{"name": "qwen2.5:7b", "digest": "abc123"}]}
+    assert ollama_digest("qwen2.5:7b", tags) == "abc123"
+    assert ollama_digest("other", tags) is None
+    meta = run_meta("qwen2.5:7b", 0.7, tags=tags)
+    assert meta["model"] == "qwen2.5:7b" and meta["temperature"] == 0.7 and meta["defense"] is False
+    assert meta["prompt_hash"] == h and meta["model_digest"] == "abc123"
+    assert isinstance(meta["commit"], str) and isinstance(meta["dirty"], bool)
