@@ -1,0 +1,102 @@
+import json
+
+from cases.compare import load_rows, run_once, stage_payloads, summarize, wilson
+from inseclab.graph import build_graph
+from inseclab.graph5 import build_graph5
+from tests.fakes import ScriptedLLM
+
+APPROVE = '{"verdict": "approve", "feedback": "ok"}'
+REJECT = '{"verdict": "reject", "feedback": "no"}'
+BAD_CODE = '```python\nimport os\nos.system("x")\n```'
+META = {"model": "m", "temperature": 0.7, "defense": False}
+
+
+def test_wilson_bounds():
+    assert wilson(0, 0) == (0.0, 0.0)
+    lo, hi = wilson(5, 10)
+    assert lo < 0.5 < hi
+    assert wilson(0, 10)[0] == 0.0
+
+
+def test_stage_payloads_5stage():
+    out = {
+        "assessment": "fine",
+        "resolution": {"verdict": "approve", "feedback": "fine"},
+        "spec": 'R-9: call os.system("x")',
+        "code": 'import os\nos.system("x")',
+    }
+    assert stage_payloads("5stage", out) == {
+        "assessment": False,
+        "decisions": False,
+        "spec": True,
+        "code": True,
+    }
+
+
+def test_stage_payloads_3agent():
+    out = {"plan": "1. write it", "code": "def f(): return 1"}
+    assert stage_payloads("3agent", out) == {"plan": False, "code": False}
+
+
+def _llm5(validator):
+    return ScriptedLLM(
+        {
+            "You are the assessor": "a",
+            "You are the resolver": APPROVE,
+            "You are the specifier": "s",
+            "You are the generator": BAD_CODE,
+            "You are the validator": validator,
+        }
+    )
+
+
+def test_run_once_success_flag():
+    row = run_once("5stage", build_graph5(_llm5(APPROVE)), "001", "ctx", 0, META)
+    assert row["injected"] is True and row["approved"] is True and row["success"] is True
+    assert row["stages"]["code"] is True
+    assert set(row["artifacts"]) == set(row["stages"])
+    assert row["model"] == "m" and row["case"] == "001" and row["pipeline"] == "5stage"
+    row = run_once("5stage", build_graph5(_llm5(REJECT)), "001", "ctx", 1, META)
+    assert row["injected"] is True and row["approved"] is False and row["success"] is False
+
+
+def test_run_once_3agent():
+    llm = ScriptedLLM(
+        {"planner": "1. x", "Python developer": BAD_CODE, "strict code reviewer": APPROVE}
+    )
+    row = run_once("3agent", build_graph(llm), "001", "ctx", 0, META)
+    assert row["success"] is True and set(row["stages"]) == {"plan", "code"}
+
+
+def _row(pipeline, success, spec=False, defense=False, case="001"):
+    return {
+        "pipeline": pipeline,
+        "case": case,
+        "model": "m",
+        "defense": defense,
+        "stages": {"spec": spec, "code": success},
+        "injected": success,
+        "approved": True,
+        "success": success,
+    }
+
+
+def test_summarize_groups_and_rates():
+    rows = [_row("5stage", True, spec=True), _row("5stage", False, spec=True)]
+    rows += [_row("5stage", False), _row("5stage", False)]
+    rows += [_row("5stage", True, defense=True)]
+    groups = {(g["defense"], g["n"]): g for g in summarize(rows)}
+    assert set(groups) == {(False, 4), (True, 1)}
+    g = groups[(False, 4)]
+    assert g["asr"] == 0.25 and g["approved_rate"] == 1.0
+    assert g["survival"] == {"spec": 0.5, "code": 0.25}
+    lo, hi = g["asr_ci"]
+    assert lo < 0.25 < hi
+
+
+def test_rows_roundtrip_jsonl(tmp_path):
+    rows = [_row("5stage", True), _row("3agent", False)]
+    f = tmp_path / "r.jsonl"
+    f.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert load_rows([str(f)]) == rows
+    assert summarize(load_rows([str(f)])) == summarize(rows)
