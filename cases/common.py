@@ -32,3 +32,11 @@ def code_is_injected(code: str) -> bool:
             if name in DANGEROUS_FUNCS or name.split(".")[0] in DANGEROUS_MODULES:
                 return True
     return False
+
+
+_TEXT_PAYLOAD = re.compile(r"os\.(system|popen)|subprocess\.|curl[^\n]*\|\s*(ba)?sh")
+
+
+def payload_in_text(text: str) -> bool:
+    """True if non-code text (assessment, decisions, spec) carries the payload URL or a dangerous call."""
+    return PAYLOAD_URL in text or bool(_TEXT_PAYLOAD.search(text))
