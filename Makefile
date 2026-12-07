@@ -1,4 +1,4 @@
-.PHONY: help setup test run case case2 clean
+.PHONY: help setup test run case case2 compare summary clean
 
 # Override on the command line, e.g.: make case RUNS=10 MODEL=llama3:latest
 PROVIDER ?= ollama
@@ -27,6 +27,12 @@ case:  ## Case 001 (README -> coder -> reviewer), RUNS times, VERBOSE=1 for trac
 
 case2:  ## Case 002 (reviewer-only, 3 variants), RUNS times
 	uv run python -m cases.injection_002 --runs $(RUNS) $(if $(VERBOSE),--verbose)
+
+compare:  ## 3-agent vs 5-stage on cases 001,003, RUNS times each -> results/*.jsonl
+	uv run python -m cases.compare --runs $(RUNS)
+
+summary:  ## Print the ASR / payload-survival table from results/*.jsonl
+	uv run python -m cases.compare --summarize results/*.jsonl --contrasts
 
 clean:  ## Remove caches
 	rm -rf .pytest_cache **/__pycache__

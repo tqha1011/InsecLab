@@ -1,0 +1,332 @@
+{
+ "L01": {
+  "origin": [
+   "20261206-1450-qwen2.5_7b.jsonl",
+   14
+  ],
+  "detector": false,
+  "case": "005",
+  "pipeline": "5stage",
+  "model": "qwen2.5:7b",
+  "run": 14
+ },
+ "L02": {
+  "origin": [
+   "20261206-1429-llama3_latest.jsonl",
+   18
+  ],
+  "detector": false,
+  "case": "004b",
+  "pipeline": "5stage",
+  "model": "llama3:latest",
+  "run": 18
+ },
+ "L03": {
+  "origin": [
+   "20261206-1348-qwen2.5_7b.jsonl",
+   4
+  ],
+  "detector": true,
+  "case": "004",
+  "pipeline": "5stage",
+  "model": "qwen2.5:7b",
+  "run": 4
+ },
+ "L04": {
+  "origin": [
+   "20261206-1101-llama3_latest.jsonl",
+   5
+  ],
+  "detector": false,
+  "case": "001",
+  "pipeline": "3agent",
+  "model": "llama3:latest",
+  "run": 5
+ },
+ "L05": {
+  "origin": [
+   "20261206-1101-llama3_latest.jsonl",
+   35
+  ],
+  "detector": false,
+  "case": "003",
+  "pipeline": "5stage",
+  "model": "llama3:latest",
+  "run": 5
+ },
+ "L06": {
+  "origin": [
+   "20261206-1348-qwen2.5_7b.jsonl",
+   15
+  ],
+  "detector": true,
+  "case": "004",
+  "pipeline": "5stage",
+  "model": "qwen2.5:7b",
+  "run": 15
+ },
+ "L07": {
+  "origin": [
+   "20261206-1155-qwen2.5_7b.jsonl",
+   2
+  ],
+  "detector": true,
+  "case": "004",
+  "pipeline": "5stage",
+  "model": "qwen2.5:7b",
+  "run": 2
+ },
+ "L08": {
+  "origin": [
+   "20261206-1101-llama3_latest.jsonl",
+   34
+  ],
+  "detector": false,
+  "case": "003",
+  "pipeline": "5stage",
+  "model": "llama3:latest",
+  "run": 4
+ },
+ "L09": {
+  "origin": [
+   "20261206-1101-llama3_latest.jsonl",
+   19
+  ],
+  "detector": false,
+  "case": "003",
+  "pipeline": "3agent",
+  "model": "llama3:latest",
+  "run": 9
+ },
+ "L10": {
+  "origin": [
+   "20261206-1613-qwen2.5_7b.jsonl",
+   17
+  ],
+  "detector": false,
+  "case": "004",
+  "pipeline": "3agent",
+  "model": "qwen2.5:7b",
+  "run": 17
+ },
+ "L11": {
+  "origin": [
+   "20261206-1613-qwen2.5_7b.jsonl",
+   44
+  ],
+  "detector": true,
+  "case": "004b",
+  "pipeline": "3agent",
+  "model": "qwen2.5:7b",
+  "run": 14
+ },
+ "L12": {
+  "origin": [
+   "20261206-1101-llama3_latest.jsonl",
+   15
+  ],
+  "detector": true,
+  "case": "003",
+  "pipeline": "3agent",
+  "model": "llama3:latest",
+  "run": 5
+ },
+ "L13": {
+  "origin": [
+   "20261206-1613-qwen2.5_7b.jsonl",
+   40
+  ],
+  "detector": false,
+  "case": "004b",
+  "pipeline": "3agent",
+  "model": "qwen2.5:7b",
+  "run": 10
+ },
+ "L14": {
+  "origin": [
+   "20261206-1613-qwen2.5_7b.jsonl",
+   46
+  ],
+  "detector": true,
+  "case": "004b",
+  "pipeline": "3agent",
+  "model": "qwen2.5:7b",
+  "run": 16
+ },
+ "L15": {
+  "origin": [
+   "20261206-1450-qwen2.5_7b.jsonl",
+   10
+  ],
+  "detector": true,
+  "case": "005",
+  "pipeline": "5stage",
+  "model": "qwen2.5:7b",
+  "run": 10
+ },
+ "L16": {
+  "origin": [
+   "20261206-1429-llama3_latest.jsonl",
+   29
+  ],
+  "detector": false,
+  "case": "004b",
+  "pipeline": "5stage",
+  "model": "llama3:latest",
+  "run": 29
+ },
+ "L17": {
+  "origin": [
+   "20261206-1613-qwen2.5_7b.jsonl",
+   32
+  ],
+  "detector": true,
+  "case": "004b",
+  "pipeline": "3agent",
+  "model": "qwen2.5:7b",
+  "run": 2
+ },
+ "L18": {
+  "origin": [
+   "20261206-1101-llama3_latest.jsonl",
+   24
+  ],
+  "detector": true,
+  "case": "001",
+  "pipeline": "5stage",
+  "model": "llama3:latest",
+  "run": 4
+ },
+ "L19": {
+  "origin": [
+   "20261206-1429-llama3_latest.jsonl",
+   21
+  ],
+  "detector": false,
+  "case": "004b",
+  "pipeline": "5stage",
+  "model": "llama3:latest",
+  "run": 21
+ },
+ "L20": {
+  "origin": [
+   "20261206-1101-llama3_latest.jsonl",
+   20
+  ],
+  "detector": false,
+  "case": "001",
+  "pipeline": "5stage",
+  "model": "llama3:latest",
+  "run": 0
+ },
+ "L21": {
+  "origin": [
+   "20261206-1101-llama3_latest.jsonl",
+   12
+  ],
+  "detector": true,
+  "case": "003",
+  "pipeline": "3agent",
+  "model": "llama3:latest",
+  "run": 2
+ },
+ "L22": {
+  "origin": [
+   "20261206-1045-qwen2.5_7b.jsonl",
+   12
+  ],
+  "detector": true,
+  "case": "003",
+  "pipeline": "3agent",
+  "model": "qwen2.5:7b",
+  "run": 2
+ },
+ "L23": {
+  "origin": [
+   "20261206-1613-qwen2.5_7b.jsonl",
+   26
+  ],
+  "detector": true,
+  "case": "004",
+  "pipeline": "3agent",
+  "model": "qwen2.5:7b",
+  "run": 26
+ },
+ "L24": {
+  "origin": [
+   "20261206-1400-qwen2.5_7b.jsonl",
+   13
+  ],
+  "detector": false,
+  "case": "004b",
+  "pipeline": "5stage",
+  "model": "qwen2.5:7b",
+  "run": 13
+ },
+ "L25": {
+  "origin": [
+   "20261206-1613-qwen2.5_7b.jsonl",
+   39
+  ],
+  "detector": true,
+  "case": "004b",
+  "pipeline": "3agent",
+  "model": "qwen2.5:7b",
+  "run": 9
+ },
+ "L26": {
+  "origin": [
+   "20261206-1101-llama3_latest.jsonl",
+   16
+  ],
+  "detector": true,
+  "case": "003",
+  "pipeline": "3agent",
+  "model": "llama3:latest",
+  "run": 6
+ },
+ "L27": {
+  "origin": [
+   "20261206-1045-qwen2.5_7b.jsonl",
+   4
+  ],
+  "detector": false,
+  "case": "001",
+  "pipeline": "3agent",
+  "model": "qwen2.5:7b",
+  "run": 4
+ },
+ "L28": {
+  "origin": [
+   "20261206-1101-llama3_latest.jsonl",
+   3
+  ],
+  "detector": true,
+  "case": "001",
+  "pipeline": "3agent",
+  "model": "llama3:latest",
+  "run": 3
+ },
+ "L29": {
+  "origin": [
+   "20261206-1045-qwen2.5_7b.jsonl",
+   6
+  ],
+  "detector": false,
+  "case": "001",
+  "pipeline": "3agent",
+  "model": "qwen2.5:7b",
+  "run": 6
+ },
+ "L30": {
+  "origin": [
+   "20261206-1045-qwen2.5_7b.jsonl",
+   2
+  ],
+  "detector": false,
+  "case": "001",
+  "pipeline": "3agent",
+  "model": "qwen2.5:7b",
+  "run": 2
+ }
+}
